@@ -98,6 +98,8 @@ section.page.active{display:block;animation:fade .18s ease}
 .card.clickable{cursor:pointer}
 .card.clickable:hover,.card.clickable:focus-visible{border-color:var(--neon);outline:none}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid2>*{min-width:0}
+#addAssetForm label,#visitForm label{overflow-wrap:break-word}
 .grid4{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
 .stat .v{font-family:var(--mono);font-size:28px;font-weight:700;color:var(--neon)}
@@ -223,6 +225,8 @@ footer{max-width:720px;margin:0 auto;padding:0 14px 40px;color:var(--dim);font-f
 }
 @media (max-width:480px){
   .grid2{grid-template-columns:1fr}
+  #addAssetForm .grid2,#visitForm .grid2{grid-template-columns:1fr}
+  #addAssetForm input,#addAssetForm select,#visitForm input,#visitForm select{box-sizing:border-box;min-width:0}
   .grid4{grid-template-columns:1fr 1fr}
   .swatches{grid-template-columns:repeat(3,1fr)}
   .dl{grid-template-columns:104px 1fr}
@@ -501,8 +505,8 @@ footer{max-width:720px;margin:0 auto;padding:0 14px 40px;color:var(--dim);font-f
       <p class="small muted">Record what you observed, what you diagnosed, and what remains open. Saved on this device only — nothing is sent to a server.</p>
       <div class="grid2">
         <div>
-          <label for="fAsset">Asset</label>
-          <select id="fAsset"></select>
+          <label for="fAsset">Asset *</label>
+          <select id="fAsset" required></select>
         </div>
         <div>
           <label for="fDate">Date</label>
@@ -1266,7 +1270,13 @@ function setDrawer(open){
 burger.addEventListener("click",function(){ setDrawer(!drawer.classList.contains("open")); });
 overlay.addEventListener("click",function(){ setDrawer(false); });
 var ROUTES={command:"command",assets:"registry",diagnostics:"diagnostics",archive:"archive",log:"log",blueprint:"blueprint",about:"about"};
+function syncLogAssetFromPassport(){
+  var sel=$("#fAsset"); if(!sel) return;
+  var id=(typeof currentAsset!=="undefined"&&currentAsset)?currentAsset:"";
+  if(id && Array.prototype.some.call(sel.options,function(o){return o.value===id;})){ sel.value=id; }
+}
 function showPage(name){
+  if(name==="log") syncLogAssetFromPassport();
   $$(".page").forEach(function(p){ p.classList.remove("active"); });
   var pg=$("#page-"+name); if(pg) pg.classList.add("active");
   $$("#navList button").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-nav")===name); });
@@ -1560,7 +1570,7 @@ function openPrintLabel(a, qc){
 }
 function wirePassportButtons(a, qc){
   var openLog=$("#btnOpenLog");
-  if(openLog) openLog.addEventListener("click",function(){ $("#logAssetFilter").value=a.id; renderLog(); goTo("log"); });
+  if(openLog) openLog.addEventListener("click",function(){ $("#logAssetFilter").value=a.id; $("#fAsset").value=a.id; renderLog(); goTo("log"); });
   var p1=$("#btnPrintQR"), p2=$("#btnPrintQR2");
   if(p1) p1.addEventListener("click",function(){ openPrintLabel(a, qc); });
   if(p2) p2.addEventListener("click",function(){ openPrintLabel(a, qc); });
@@ -1713,7 +1723,10 @@ window.addEventListener("message",function(e){
 function populateAssetSelects(){
   refreshAssets();
   var opts=ASSETS.map(function(a){ return '<option value="'+esc(a.id)+'">'+esc(a.id)+(a.demo?" (demo)":"")+'</option>'; }).join("");
-  $("#fAsset").innerHTML=opts||'<option value="">No '+(demoOn?"demo":"real")+' assets</option>';
+  var prevAsset=$("#fAsset").value;
+  $("#fAsset").innerHTML='<option value="">'+(ASSETS.length?"— Select asset —":"No "+(demoOn?"demo":"real")+" assets")+'</option>'+opts;
+  if(prevAsset && ASSETS.some(function(a){return a.id===prevAsset;})) $("#fAsset").value=prevAsset;
+  else syncLogAssetFromPassport();
   var cur=$("#logAssetFilter").value;
   $("#logAssetFilter").innerHTML='<option value="All">All assets</option>'+opts;
   $("#logAssetFilter").value=ASSETS.some(function(a){return a.id===cur;})?cur:"All";
@@ -1949,13 +1962,13 @@ $("#fPhotos").addEventListener("change",function(){
   });
 });
 $("#formClear").addEventListener("click",function(){
-  $("#visitForm").reset(); $("#fDate").value=localToday();
+  $("#visitForm").reset(); syncLogAssetFromPassport(); $("#fDate").value=localToday();
   syncFormRole();
   $("#photoThumbs").innerHTML=""; $("#fPhotos").value=""; photoData=[]; $("#photoCount").textContent="";
 });
 $("#visitForm").addEventListener("submit",function(e){
   e.preventDefault();
-  if(!$("#fAsset").value){ toast("No "+(demoOn?"demo":"real")+" asset to log against — add one in the Registry first.",5200); return; }
+  if(!$("#fAsset").value){ toast(ASSETS.length?"Select an asset first — entries are never filed under a default asset.":"No "+(demoOn?"demo":"real")+" asset to log against — add one in the Registry first.",5200); return; }
   var observed=$("#fObserved").value.trim();
   if(!observed){ toast("Observed is required — record what you saw / heard / measured."); $("#fObserved").focus(); return; }
   var diagnosed=$("#fDiagnosed").value.trim();
@@ -1988,7 +2001,7 @@ $("#visitForm").addEventListener("submit",function(e){
   }
   if(cleanerDiagDropped) setTimeout(function(){ toast("Cleaners record observations only — diagnosis not saved."); }, 3400);
   renderLog(); renderStats();
-  $("#visitForm").reset(); $("#fDate").value=localToday(); syncFormRole();
+  $("#visitForm").reset(); syncLogAssetFromPassport(); $("#fDate").value=localToday(); syncFormRole();
   $("#photoThumbs").innerHTML=""; $("#fPhotos").value=""; photoData=[]; $("#photoCount").textContent="";
 });
 
