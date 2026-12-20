@@ -1,5 +1,5 @@
-# NEXUS ARCHIVE // MY KEF — v2
-Live: https://my-nexperimental-kef.netlify.app
+# NEXUS ARCHIVE // MY KEF — v2.5 (Phase 5 staged)
+Live: https://kef.mynexus.world (Netlify my-nexperimental-kef; deploys from `main`)
 
 QR-linked kitchen-exhaust asset intelligence — the registry, passport,
 diagnostics, and service history for hood and fan systems, in one place.
@@ -7,9 +7,10 @@ Built for the tech in the field and the QA eye back at the desk: every asset
 has a record, every record has evidence, and nothing is left to memory or a
 paper note.
 
-> **Live status:** This build is live — see the Live line above. Deploys
-> come from `main` with auto-publishing on. The old live site
-> (`my-kef.netlify.app`) still serves the old build.
+> **Live status:** Phase 5 is **staged** on the Live line above for
+> Anthony's phone verification. **No QR labels are printed** and nothing
+> is final until that check passes. Deploys come from `main` with
+> auto-publishing on.
 
 ## What it does
 
@@ -75,27 +76,42 @@ demo data, shown as reading / stage limit (pre-filter 0.42 / 0.50, bag/HEPA
 8. **About** — what MY KEF is, what it is not, and the honest limits of the
    data inside it (see "Demo data" below).
 
-## QR labels
+## QR labels + Phase 5 (Duct shared record) — staged
 
-Every asset can carry a printed QR label. Scanning it opens that asset's
-passport directly. QR codes encode:
+Every asset's QR encodes the real route (Netlify `_redirects` SPA fallback
+`/a/* → /index.html 200`):
 
 ```
-https://mykef.example/a/<ASSET-ID>
+https://kef.mynexus.world/a/<ASSET-ID>
 ```
 
-`mykef.example` is an **example domain — it resolves nowhere yet**. Clicking
-a scan URL inside the app shows an explanatory toast instead of navigating
-away. The Print label button opens an on-page printable label (with a print
-fallback if the browser blocks pop-ups), so a blocked pop-up never strands
-the user. The QR format is fixed so labels printed now stay valid once the
-real domain is pointed at the live app; until then, a scanned code will not
-open a working page. Replace `mykef.example` with the real domain before
-printing labels for live use.
+Never an example domain. A fresh scan opens that ID's passport; an unknown
+ID shows an honest "no record on this device" page (records are
+localStorage-only, no server), never a default asset. **Do not print
+labels until Anthony phone-verifies the route.**
+
+- **Real is the default.** A fresh device starts with zero assets; add real
+  assets in the Registry (`mykef_assets_v1`). The 4 fictional practice
+  assets (`KEF-DMO-0001` … `WWU-DMO-0004`) sit behind the badged
+  **Demo assets** toggle for training only. Demo and real never mix in
+  lists, logs, evidence, or exports; toggling never deletes either side.
+  An explicit `/a/KEF-DMO-0001` link opens that practice passport badged
+  DEMO without turning demo mode on.
+- **Document this system** on a passport opens Duct prefilled:
+  `https://antmanthepro.github.io/duct/#site=<Site ID>&fan=<Fan ID>&asset=<Asset ID>`.
+- **Import Duct evidence** (passport 03.8) accepts Duct's
+  `duct.evidence/1` JSON and stores it append-only as
+  `kef.serviceEvidence/1` (`mykef_service_evidence_v1`): validated schema,
+  exactly this asset, SHA-256 content-hash checked when present,
+  idempotent dedup, demo/real cross-writes rejected. Rejections change
+  nothing. A `postMessage` return path is wired with the origin pinned to
+  `https://antmanthepro.github.io`; Duct's live build exports a file
+  today, so file import is the working return path.
 
 ## Honest demo-data note
 
-All assets, sites, readings, and logs in this build are **fictional demo
+Real records start empty on each device. The practice assets, sites,
+readings, and seed logs behind the Demo toggle are **fictional demo
 data**. There is **no live telemetry** — no sensor is connected and no reading
 arrives from the field on its own. Service entries live in **localStorage
 only** (key `mykef_log_v1`) and survive reloads until browser storage is

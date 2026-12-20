@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>NEXUS ARCHIVE // MY KEF — QR-Linked Kitchen Exhaust Asset Intelligence</title>
-<meta name="description" content="NEXUS ARCHIVE // MY KEF — a showcase prototype linking QR labels on KEF / PCU assets to a passport: equipment identity, filter stages, official manuals, service evidence, and unresolved issues. Demo data only.">
-<link rel="icon" href="icons/favicon.ico">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/favicon-192.png">
-<link rel="icon" type="image/png" sizes="512x512" href="icons/favicon-512.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="manifest" href="manifest.json">
+<meta name="description" content="NEXUS ARCHIVE // MY KEF — QR labels on KEF / PCU assets open a passport at kef.mynexus.world/a/&lt;ID&gt;: equipment identity, filter stages, official manuals, Duct service evidence, and unresolved issues. Real records start empty; demo assets sit behind a badged toggle.">
+<link rel="icon" href="/icons/favicon.ico">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/favicon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/icons/favicon-512.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.json">
 <style>
 :root{
   --void:#07070a; --panel:#0d0d13; --panel2:#12121a; --line:#23232e; --line2:#2e2e3d;
@@ -251,6 +251,7 @@ footer{max-width:720px;margin:0 auto;padding:0 14px 40px;color:var(--dim);font-f
     <input id="topSearch" type="search" placeholder="&gt; query symptom, e.g. odor, vibration, pressure…" aria-label="Search symptoms — press Enter to open Diagnostics">
     <div class="search-hint" id="searchHint"></div>
   </div>
+  <button class="btn ghost" id="demoToggle" type="button" aria-pressed="false" title="Demo assets — for training only. Real records are the default.">Demo assets: OFF</button>
   <div class="role-wrap">
     <label for="roleSelectTop">Role</label>
     <select id="roleSelectTop" aria-label="Demo role">
@@ -281,7 +282,7 @@ footer{max-width:720px;margin:0 auto;padding:0 14px 40px;color:var(--dim);font-f
     <li><button data-nav="blueprint"><span class="num">07</span> Blueprint</button></li>
     <li><button data-nav="about"><span class="num">08</span> About</button></li>
   </ul>
-  <div class="drawer-foot"><span class="pill proto">Prototype · Local Session</span><br>No database connected. Entries live in this browser (localStorage).</div>
+  <div class="drawer-foot"><span class="pill proto">Phase 5 Staged · Local Session</span><br>No database connected. Records live in this browser (localStorage). Demo assets are behind the badged toggle — real is the default.</div>
 </nav>
 
 <main>
@@ -291,16 +292,17 @@ footer{max-width:720px;margin:0 auto;padding:0 14px 40px;color:var(--dim);font-f
   <h1>Every exhaust fan and pollution control unit, one scan away from its full record.</h1>
   <p class="sub">NEXUS ARCHIVE // MY KEF links a QR label on each KEF / PCU asset to a passport: equipment identity, filter stages, official manuals, service evidence, and unresolved issues — separating what was observed from what was diagnosed.</p>
   <div class="badge-row">
-    <span class="pill demo">Demo Data</span>
-    <span class="pill proto">Prototype · Local Session</span>
+    <span class="pill" id="modeBadge">Real records · starts empty</span>
+    <span class="pill proto">Phase 5 Staged · Local Session</span>
     <span class="pill notelemetry">Not Live Telemetry</span>
   </div>
+  <p class="small muted" id="modeNote">Fresh scans open the real record for that ID. The 4 fictional practice assets live behind the <b>Demo assets</b> toggle (top bar) for training only and never mix with real records or exports.</p>
 
   <div class="grid4" style="margin-top:18px">
-    <div class="stat"><div class="v" id="statAssets">04</div><div class="t">Registered Assets</div><div class="d"><span class="pill demo">Demo Data</span></div></div>
-    <div class="stat"><div class="v" id="statIssues">04</div><div class="t">Open Issues</div><div class="d"><span class="pill demo">Demo Data</span></div></div>
-    <div class="stat"><div class="v" id="statLogCount">04</div><div class="t">Service Entries</div><div class="d"><span class="pill demo">Demo Data</span></div></div>
-    <div class="stat"><div class="v" id="statSources">07</div><div class="t">Archived Sources</div><div class="d"><span class="pill demo">Demo Data</span></div></div>
+    <div class="stat"><div class="v" id="statAssets">00</div><div class="t">Registered Assets</div><div class="d"><span class="pill" data-mode-pill>Real</span></div></div>
+    <div class="stat"><div class="v" id="statIssues">00</div><div class="t">Open Issues</div><div class="d"><span class="pill" data-mode-pill>Real</span></div></div>
+    <div class="stat"><div class="v" id="statLogCount">00</div><div class="t">Service Entries</div><div class="d"><span class="pill" data-mode-pill>Real</span></div></div>
+    <div class="stat"><div class="v" id="statSources">07</div><div class="t">Archived Sources</div><div class="d"><span class="pill sample">Sample library</span></div></div>
   </div>
 
   <div class="sec-label"><span class="n">01.1</span> Airflow Path &amp; Pressure Stages // PCU-DMO-0002</div>
@@ -313,7 +315,7 @@ footer{max-width:720px;margin:0 auto;padding:0 14px 40px;color:var(--dim);font-f
   <p class="small muted">Tap an asset to open its passport.</p>
   <div id="commandAssetList"></div>
 
-  <div class="sec-label"><span class="n">01.3</span> Unresolved Issue Board // 4 Open</div>
+  <div class="sec-label"><span class="n">01.3</span> Unresolved Issue Board // <span id="issueBoardCount">0 Open</span></div>
   <div id="issueBoard"></div>
 
   <div class="sec-label"><span class="n">01.4</span> Recent Activity // Service Log</div>
@@ -367,9 +369,24 @@ footer{max-width:720px;margin:0 auto;padding:0 14px 40px;color:var(--dim);font-f
 <section class="page" id="page-registry">
   <span class="kicker">02 // Asset Registry</span>
   <h2>Registered assets</h2>
-  <p class="sub">Fictional demo assets. Each opens a passport with its QR-linked ID.</p>
-  <div class="badge-row"><span class="pill demo">Demo Data</span></div>
-  <p class="small muted" id="regSummary">4 assets · 4 open issues · 1 fault · 2 watch · 1 nominal</p>
+  <p class="sub" id="regSub">Real assets on this device. Each opens a passport; its QR encodes kef.mynexus.world/a/&lt;ID&gt;.</p>
+  <div class="badge-row"><span class="pill" data-mode-pill>Real</span></div>
+  <p class="small muted" id="regSummary"></p>
+  <form id="addAssetForm" class="card" style="margin-top:12px">
+    <h3>Add a real asset</h3>
+    <p class="small muted">Creates the passport record on this device so its QR route and Duct handoff have a home. Site / Asset / Fan IDs prefill Duct exactly as typed here.</p>
+    <div class="grid2">
+      <div><label for="aaId">Asset ID *</label><input id="aaId" type="text" placeholder="e.g. KEF-0001" autocomplete="off" required></div>
+      <div><label for="aaName">Name *</label><input id="aaName" type="text" placeholder="e.g. Roof Upblast Exhaust Fan" autocomplete="off" required></div>
+      <div><label for="aaType">Type</label><select id="aaType"><option>Exhaust Fan</option><option>PCU</option><option>ESP</option><option>Water-Wash</option></select></div>
+      <div><label for="aaSite">Site</label><input id="aaSite" type="text" placeholder="e.g. Roof, grid C4" autocomplete="off"></div>
+      <div><label for="aaSiteCode">Site ID (Duct prefill)</label><input id="aaSiteCode" type="text" placeholder="e.g. KEC-0412" autocomplete="off"></div>
+      <div><label for="aaFanId">Fan ID (Duct prefill)</label><input id="aaFanId" type="text" placeholder="e.g. F1" autocomplete="off"></div>
+      <div><label for="aaModel">Model</label><input id="aaModel" type="text" autocomplete="off"></div>
+      <div><label for="aaSerial">Serial</label><input id="aaSerial" type="text" autocomplete="off"></div>
+    </div>
+    <div class="btnrow"><button class="btn" type="submit">Add real asset</button></div>
+  </form>
   <label for="regSearch">Filter by id, name, site or component</label>
   <input id="regSearch" type="search" placeholder="Search id, name, site or component…">
   <div class="tabs" id="regTypeTabs" style="margin-top:12px">
@@ -387,7 +404,7 @@ footer{max-width:720px;margin:0 auto;padding:0 14px 40px;color:var(--dim);font-f
   </div>
   <div id="registryList"></div>
   <div class="empty" id="registryEmpty" style="display:none"><div class="big">NO ASSETS MATCH</div><p style="margin-top:6px">Try a different name, ID, location, or type filter.</p></div>
-  <p class="small muted" style="margin-top:14px">Passport content is demo data. Open issues are unresolved observations — see the service log for history.</p>
+  <p class="small muted" style="margin-top:14px" id="regFoot">Open issues are unresolved observations — see the service log for history. Demo assets never appear here while the demo toggle is off.</p>
 </section>
 
 <!-- ============ 03 PASSPORT ============ -->
@@ -471,7 +488,7 @@ footer{max-width:720px;margin:0 auto;padding:0 14px 40px;color:var(--dim);font-f
   <span class="kicker">06 // Service Log</span>
   <h2>Visits &amp; evidence</h2>
   <p class="sub">Each entry separates what was observed, diagnosed, done, verified, and left unresolved.</p>
-  <div class="badge-row"><span class="pill local">Local Session · Saved in this browser</span><span class="pill demo">Demo Data</span></div>
+  <div class="badge-row"><span class="pill local">Local Session · Saved in this browser</span><span class="pill" data-mode-pill>Real</span></div>
   <div class="safety">
     <span class="kicker">⚠ Safety Constraint</span>
     <p>Cleaners record observations and cleaning evidence only. Energized electrical / high-voltage ESP, UV and water / detergent systems require qualified personnel and the installed unit's OEM manual. Interlocks, calibration, and repairs are qualified-personnel work — never bypass safety interlocks or guards. Lock out/tag out before service; do not run equipment with guards removed. If a fault lamp or arcing is present, isolate the unit and escalate.</p>
@@ -481,11 +498,11 @@ footer{max-width:720px;margin:0 auto;padding:0 14px 40px;color:var(--dim);font-f
     <div class="sec-label"><span class="n">06.1</span> New Entry // Log Form</div>
     <form id="visitForm" class="card" style="margin-top:0">
       <h3>New service entry</h3>
-      <p class="small muted">Record what you observed, what you diagnosed, and what remains open. Demo only — nothing is saved to a server.</p>
+      <p class="small muted">Record what you observed, what you diagnosed, and what remains open. Saved on this device only — nothing is sent to a server.</p>
       <div class="grid2">
         <div>
           <label for="fAsset">Asset</label>
-          <select id="fAsset"><option>KEF-DMO-0001</option><option>PCU-DMO-0002</option><option>ESP-DMO-0003</option><option>WWU-DMO-0004</option></select>
+          <select id="fAsset"></select>
         </div>
         <div>
           <label for="fDate">Date</label>
@@ -533,14 +550,8 @@ footer{max-width:720px;margin:0 auto;padding:0 14px 40px;color:var(--dim);font-f
     </form>
     <div class="sec-label"><span class="n">06.2</span> Entries // <span id="logCount">4</span></div>
     <label for="logAssetFilter">Filter by asset</label>
-    <select id="logAssetFilter">
-      <option value="All">All assets</option>
-      <option value="KEF-DMO-0001">KEF-DMO-0001</option>
-      <option value="PCU-DMO-0002">PCU-DMO-0002</option>
-      <option value="ESP-DMO-0003">ESP-DMO-0003</option>
-      <option value="WWU-DMO-0004">WWU-DMO-0004</option>
-    </select>
-    <div class="btnrow"><button class="btn ghost" type="button" id="exportLogBtn">Export log (JSON)</button><span class="small muted">Downloads all entries as mykef_log_v1.json — staff roles only.</span></div>
+<select id="logAssetFilter"><option value="All">All assets</option></select>
+    <div class="btnrow"><button class="btn ghost" type="button" id="exportLogBtn">Export log (JSON)</button><span class="small muted">Downloads this mode's entries as mykef_log_v1.json (demo and real never mix) — staff roles only.</span></div>
     <div id="logList"></div>
   </div>
 </section>
@@ -624,7 +635,7 @@ footer{max-width:720px;margin:0 auto;padding:0 14px 40px;color:var(--dim);font-f
       <li style="margin:6px 0">Photos stay in the session unless the user exports them.</li>
       <li style="margin:6px 0">No analytics, tracking or third-party scripts in the prototype.</li>
     </ul></div>
-    <p class="small muted">Labels are real scannable QR codes pointing to an example domain.</p>
+    <p class="small muted">Labels are real scannable QR codes encoding https://kef.mynexus.world/a/&lt;ASSET-ID&gt;. Staged: do not print labels until the route is phone-verified.</p>
   </div>
 
   <div class="tabpane" id="bp-roadmap">
@@ -634,7 +645,7 @@ footer{max-width:720px;margin:0 auto;padding:0 14px 40px;color:var(--dim);font-f
       <li><span class="p">Phase 2 — Field capture</span> Offline log entries with photo evidence and sync. <span class="pill">Next</span></li>
       <li><span class="p">Phase 3 — QR &amp; print</span> Printable labels, bulk import and label templates. <span class="pill">Later</span></li>
       <li><span class="p">Phase 4 — Alerts</span> Δp thresholds, issue reminders and manager digests. <span class="pill">Later</span></li>
-      <li><span class="p">Phase 5 — Integrations</span> Connect to maintenance and compliance systems. <span class="pill">Later</span></li>
+      <li><span class="p">Phase 5 — Integrations</span> Duct shared asset record: QR route /a/&lt;ID&gt;, Duct prefill handoff, append-only validated service evidence. <span class="pill nominal">Staged</span></li>
     </ul>
   </div>
 
@@ -644,13 +655,14 @@ footer{max-width:720px;margin:0 auto;padding:0 14px 40px;color:var(--dim);font-f
       <thead><tr><th>System</th><th>Purpose</th><th>Status</th></tr></thead>
       <tbody>
         <tr><td><b>CMMS / maintenance</b></td><td>Work orders from open issues</td><td class="dim">Planned</td></tr>
-        <tr><td><b>QR label printing</b></td><td>Bulk labels for new assets</td><td class="dim">Planned</td></tr>
+        <tr><td><b>Duct as-built evidence</b></td><td>duct.evidence/1 import → kef.serviceEvidence/1 on the passport</td><td class="dim">Staged</td></tr>
+        <tr><td><b>QR label printing</b></td><td>Bulk labels for new assets</td><td class="dim">Held until phone-verified</td></tr>
         <tr><td><b>Photo storage</b></td><td>Evidence photos for log entries</td><td class="dim">Planned</td></tr>
         <tr><td><b>Email digests</b></td><td>Weekly open-issue summary</td><td class="dim">Planned</td></tr>
         <tr><td><b>Standards library</b></td><td>Link official sources by asset type</td><td class="dim">Seeded</td></tr>
       </tbody>
     </table>
-    <p class="small muted" style="margin-top:10px">No integrations are live in this prototype. Statuses describe the plan, not a connection.</p>
+    <p class="small muted" style="margin-top:10px">Phase 5 is staged on this domain for phone verification. No labels are printed and nothing here is final until that check passes.</p>
   </div>
 
   <div class="tabpane" id="bp-acceptance">
@@ -726,8 +738,8 @@ footer{max-width:720px;margin:0 auto;padding:0 14px 40px;color:var(--dim);font-f
     </select>
     <p class="field-note">Roles change the service log and the asset passport. Cleaner can record observations but cannot enter a diagnosis. Public scanner cannot see the service log at all, and sees a minimal passport — asset ID and type only — with a report-a-concern form instead of the full record. The high-voltage ESP diagnostic stays visible to every role, with its safety wording; reading it is not doing the work. Manager / Admin sees exactly what Technician sees in this prototype — no manager-only view yet. The service-log JSON export (06.2) is available to every staff role — Cleaner, Technician, and Manager / Admin — and only downloads what the role can already see; it is not a manager-only power. See the RBAC table in Blueprint (07.3) for what a production manager could do.</p>
     <p style="margin-top:14px"><b>Storage:</b> <span class="muted">Local session in this browser (localStorage). No database connected; entries survive reloads until browser storage is cleared.</span></p>
-    <p style="margin-top:8px"><b>Data:</b> <span class="muted">All assets, sites, readings and logs are fictional demo data.</span></p>
-    <p style="margin-top:8px"><b>QR:</b> <span class="muted">Labels are real scannable QR codes pointing to an example domain.</span></p>
+    <p style="margin-top:8px"><b>Data:</b> <span class="muted">Real records start empty and live on this device. The 4 fictional practice assets, their readings and seed logs sit behind the badged Demo assets toggle for training only.</span></p>
+    <p style="margin-top:8px"><b>QR:</b> <span class="muted">Labels encode https://kef.mynexus.world/a/&lt;ASSET-ID&gt;. Staged — do not print labels until phone-verified.</span></p>
   </div>
 
   <div class="sec-label"><span class="n">08.3</span> README // About</div>
@@ -741,8 +753,8 @@ footer{max-width:720px;margin:0 auto;padding:0 14px 40px;color:var(--dim);font-f
 </main>
 
 <footer>
-  NEXUS ARCHIVE // MY KEF — SHOWCASE PROTOTYPE · DEMO DATA · LOCAL SESSION · NOT LIVE TELEMETRY<br>
-  All assets, sites, readings and logs are fictional. Official-source links go to their publishers.
+  NEXUS ARCHIVE // MY KEF — PHASE 5 STAGED · LOCAL SESSION · NOT LIVE TELEMETRY<br>
+  Real records start empty; fictional practice assets live behind the Demo toggle. Official-source links go to their publishers.
 </footer>
 
 <div id="toast" role="status" aria-live="polite"></div>
@@ -752,7 +764,7 @@ footer{max-width:720px;margin:0 auto;padding:0 14px 40px;color:var(--dim);font-f
     <div style="font-family:monospace;font-weight:700;letter-spacing:.14em;font-size:18px">MY KEF</div>
     <img id="printQRImg" src="" alt="QR code label">
     <div id="printLabelMeta" style="font-family:monospace;font-size:13px;margin-top:8px"></div>
-    <div style="font-family:monospace;font-size:10px;letter-spacing:.14em;color:#666;margin-top:8px">DEMO LABEL — EXAMPLE DOMAIN</div>
+    <div style="font-family:monospace;font-size:10px;letter-spacing:.14em;color:#666;margin-top:8px">STAGED — DO NOT PRINT UNTIL PHONE-VERIFIED</div>
     <div class="btnrow no-print">
       <button class="btn" id="printNowBtn">Print</button>
       <button class="btn ghost" id="printCloseBtn">Close</button>
@@ -987,13 +999,17 @@ var QR = (function(){
 </script>
 <script>
 "use strict";
-/* ================= DATA (all fictional demo data) ================= */
+/* ================= DATA =================
+   Phase 5: real assets live in localStorage (mykef_assets_v1) and start
+   EMPTY. The 4 fictional practice assets below sit behind the badged
+   Demo toggle (training only) and never mix with real records/exports.
+   QR targets are generated, never stored: https://kef.mynexus.world/a/<ID> */
 var SAFETY_TEXT="Cleaners record observations and cleaning evidence only. Energized electrical / high-voltage ESP, UV and water / detergent systems require qualified personnel and the installed unit's OEM manual. Interlocks, calibration, and repairs are qualified-personnel work — never bypass safety interlocks or guards. Lock out/tag out before service; do not run equipment with guards removed. If a fault lamp or arcing is present, isolate the unit and escalate.";
 
-var ASSETS=[
+var DEMO_ASSETS=[
  {id:"KEF-DMO-0001",name:"Roof Upblast Exhaust Fan",type:"Exhaust Fan",model:"CaptiveAire / Greenheck-style",serial:"DMO-0001",
   site:"Roof, grid C4",installed:"2021-06-15",lastService:"2026-10-12",status:"WATCH",siteCode:"DMO",
-  scanUrl:"https://mykef.example/a/KEF-DMO-0001",
+  demo:true,fanId:"FAN-DMO-0001",
   components:[{name:"Grease cup",note:"Collects grease from the hood drain. Inspect and empty regularly."},{name:"Fan wheel",note:"Upblast wheel. Inspect for grease build-up and balance."},{name:"Hinge kit",note:"Allows the fan to tilt back for duct and roof curb access."}],
   issues:[{id:"ISS-031",severity:"MED",title:"Intermittent vibration at start-up — unverified",opened:"2026-09-18",detail:"Vibration noted at start-up on two mornings; not measured."}],
   manuals:[{title:"NFPA 96: Standard for Ventilation Control and Fire Protection of Commercial Cooking Operations",note:"Full NFPA 96 text requires NFPA access.",url:"https://link.nfpa.org/free-access/publications/96"},{title:"UL 705: Power Ventilators",note:"Full UL 705 text requires UL access.",url:"https://standardscatalog.ul.com/standards/en/standard_705_8"}],
@@ -1001,7 +1017,7 @@ var ASSETS=[
   timeline:[{date:"2026-10-12",role:"CLEANER",text:"Grease cup ~80% full"},{date:"2026-09-18",role:"TECHNICIAN",text:"Vibration at start-up noted"},{date:"2026-05-06",role:"TECHNICIAN",text:"Wheel and housing cleaned"},{date:"2026-04-02",role:"TECHNICIAN",text:"Hinge kit inspected"}]},
  {id:"PCU-DMO-0002",name:"Pollution Control Unit (CaptiveAire-style)",type:"PCU",model:"CaptiveAire-style PCU",serial:"DMO-0002",
   site:"Mechanical yard, pad 2",installed:"2019-03-02",lastService:"2026-10-18",status:"FAULT",siteCode:"DMO",
-  scanUrl:"https://mykef.example/a/PCU-DMO-0002",
+  demo:true,fanId:"FAN-DMO-0002",
   dp:{pre:"0.42",preLimit:"0.50",bag:"0.81",bagLimit:"1.00",carbon:"0.38",carbonLimit:"0.60"},
   components:[{name:"Pre-filter",note:"First stage. Captures coarse grease and particulate."},{name:"Bag / HEPA stage",note:"Bag filter stage. Change when Δp reaches the manual limit."},{name:"Carbon / odor stage",note:"Carbon media for odor control. Replace per manual."},{name:"Fan section",note:"PCU fan. Check rotation, belt and motor amps."}],
   issues:[{id:"ISS-044",severity:"HIGH",title:"High differential pressure, bag stage — cause not confirmed",opened:"2026-10-18",detail:"Gauge reads high; cause not confirmed."},
@@ -1014,7 +1030,7 @@ var ASSETS=[
   timeline:[{date:"2026-10-18",role:"TECHNICIAN",text:"Bag stage gauge high"},{date:"2026-09-24",role:"TECHNICIAN",text:"Odor reported at property line"},{date:"2026-08-04",role:"TECHNICIAN",text:"Pre-filter changed"},{date:"2026-05-11",role:"TECHNICIAN",text:"Carbon media changed"},{date:"2026-04-06",role:"TECHNICIAN",text:"Bag stage inspected"},{date:"2026-03-01",role:"TECHNICIAN",text:"Fan section inspected"}]},
  {id:"ESP-DMO-0003",name:"Electrostatic Precipitator Module",type:"ESP",model:"Gaylord RSPC ESP OW-style",serial:"DMO-0003",
   site:"Ceiling plenum, line 1",installed:"2020-11-08",lastService:"2026-10-01",status:"WATCH",siteCode:"DMO",
-  scanUrl:"https://mykef.example/a/ESP-DMO-0003",
+  demo:true,fanId:"FAN-DMO-0003",
   components:[{name:"Ionizer cells",note:"Charge grease particles for collection. High voltage — qualified personnel only."},{name:"Collector cells",note:"Collect charged particles. Clean on schedule."},{name:"Power supply",note:"High-voltage supply. Check indicators and interlocks."}],
   issues:[{id:"ISS-038",severity:"HIGH",title:"Fault lamp observed — awaiting qualified inspection",opened:"2026-10-01",detail:"Fault lamp lit; unit isolated pending inspection."}],
   manuals:[{title:"RSPC ESP OW Technical Manual",note:"OEM technical manual for the Gaylord RSPC ESP OW electrostatic precipitator.",url:"https://www.gaylordventilation.com/wp-content/uploads/2022/08/RSPC-ESP-OW-Technical-Manual-Rev-3-22-08-04-22.pdf"},
@@ -1023,7 +1039,7 @@ var ASSETS=[
   timeline:[{date:"2026-10-01",role:"CLEANER",text:"Fault lamp lit"},{date:"2026-07-19",role:"TECHNICIAN",text:"Cells washed"},{date:"2026-04-14",role:"TECHNICIAN",text:"Power supply inspected"},{date:"2026-03-05",role:"TECHNICIAN",text:"Ionizer cells cleaned"}]},
  {id:"WWU-DMO-0004",name:"Water-Wash Hood Unit",type:"Water-Wash",model:"Gaylord RSPC TPF FM-100-style",serial:"DMO-0004",
   site:"Main line hood, 12 ft",installed:"2022-02-20",lastService:"2026-10-15",status:"NOMINAL",siteCode:"DMO",
-  scanUrl:"https://mykef.example/a/WWU-DMO-0004",
+  demo:true,fanId:"FAN-DMO-0004",
   components:[{name:"Baffle chamber",note:"Baffle filters remove grease from the airstream."},{name:"Spray manifold",note:"Sprays detergent solution during the wash cycle."},{name:"Detergent pump",note:"Feeds detergent to the spray manifold."}],
   issues:[],
   manuals:[{title:"RSPC TPF with FM-100 Technical Manual",note:"OEM technical manual for the Gaylord RSPC TPF water-wash hood with FM-100 controls.",url:"https://www.gaylordventilation.com/wp-content/uploads/2022/08/RSPC-TPF-with-FM-100-Technical-Manual-Rev-3-22-08-10-22.pdf"},
@@ -1134,7 +1150,28 @@ function statusPill(s){
   if(s==="WATCH") return '<span class="pill watch">Watch</span>';
   return '<span class="pill nominal">Nominal</span>';
 }
-function assetById(id){ for(var i=0;i<ASSETS.length;i++) if(ASSETS[i].id===id) return ASSETS[i]; return ASSETS[0]; }
+var DEMO_KEY="mykef_demo_v1", REAL_ASSETS_KEY="mykef_assets_v1", EVIDENCE_KEY="mykef_service_evidence_v1";
+var demoOn=false;
+try{ demoOn=localStorage.getItem(DEMO_KEY)==="1"; }catch(e){}
+var ASSETS=[];
+function loadRealAssets(){ try{ var raw=localStorage.getItem(REAL_ASSETS_KEY); var arr=raw?JSON.parse(raw):[]; return Array.isArray(arr)?arr:[]; }catch(e){ return []; } }
+function saveRealAssets(arr){ try{ localStorage.setItem(REAL_ASSETS_KEY, JSON.stringify(arr)); return true; }catch(e){ return false; } }
+function isDemoAssetId(id){ return DEMO_ASSETS.some(function(a){return a.id===id;}); }
+function visibleAssets(){ return demoOn?DEMO_ASSETS:loadRealAssets(); }
+function refreshAssets(){ ASSETS=visibleAssets(); }
+function findAssetAny(id){
+  var real=loadRealAssets();
+  for(var i=0;i<real.length;i++) if(real[i].id===id) return real[i];
+  for(var j=0;j<DEMO_ASSETS.length;j++) if(DEMO_ASSETS[j].id===id) return DEMO_ASSETS[j];
+  return null;
+}
+function assetById(id){ for(var i=0;i<ASSETS.length;i++) if(ASSETS[i].id===id) return ASSETS[i]; return findAssetAny(id); }
+function scanUrlFor(id){ return "https://kef.mynexus.world/a/"+encodeURIComponent(id); }
+function ductUrlFor(a){
+  var site=a.siteCode||"", fan=a.fanId||a.id;
+  return "https://antmanthepro.github.io/duct/#site="+encodeURIComponent(site)+"&fan="+encodeURIComponent(fan)+"&asset="+encodeURIComponent(a.id);
+}
+refreshAssets();
 function totalOpenIssues(){ return ASSETS.reduce(function(a,x){return a+x.issues.length;},0); }
 function safetyBlock(){ return '<div class="safety"><span class="kicker">⚠ Safety Constraint</span><p>'+esc(SAFETY_TEXT)+'</p></div>'; }
 
@@ -1240,13 +1277,32 @@ function goTo(name, assetId){
   if(location.hash!==hash){ location.hash=hash; } else { route(); }
 }
 function route(){
+  var pm=(location.pathname||"").match(/^\/a\/([^/]+)\/?$/);
+  if(pm && !location.hash){
+    var pid=pm[1]; try{ pid=decodeURIComponent(pid); }catch(e){}
+    openPassportRoute(pid); return;
+  }
   var h=(location.hash||"#/").replace(/^#\/?/,"");
   var parts=h.split("/").filter(Boolean);
   if(parts[0]==="assets" && parts[1]){
-    selectAsset(parts[1]); showPage("passport"); return;
+    var hid=parts[1]; try{ hid=decodeURIComponent(hid); }catch(e){}
+    openPassportRoute(hid); return;
   }
   var page=ROUTES[parts[0]]||"command";
   showPage(page);
+}
+function openPassportRoute(id){
+  var a=findAssetAny(id);
+  if(a){ selectAsset(a.id); }
+  else { currentAsset=null; renderPassportNotFound(id); }
+  showPage("passport");
+}
+function renderPassportNotFound(id){
+  $("#passportBody").innerHTML='<p><a href="#" data-goto="registry">← Back to registry</a></p>'+
+    '<h2 style="margin-top:10px">No record for '+esc(id)+' on this device</h2>'+
+    '<p class="sub">The QR route works — this ID just has no passport here yet. Records live in this browser (no server), so a fresh phone starts empty.</p>'+
+    '<div class="card"><p class="small muted">Add this asset in the Registry with ID <b class="mono">'+esc(id)+'</b> and this exact link will open its passport. Practice assets (KEF-DMO-0001 and friends) sit behind the Demo assets toggle.</p>'+
+    '<div class="btnrow"><button class="btn" type="button" data-goto="registry">Open registry</button></div></div>'+safetyBlock();
 }
 window.addEventListener("hashchange",route);
 $$("#navList button").forEach(function(b){ b.addEventListener("click",function(){ goTo(b.getAttribute("data-nav")); }); });
@@ -1255,12 +1311,17 @@ document.addEventListener("click",function(e){
   var g=e.target.closest("[data-goto]");
   if(g){ e.preventDefault(); var a=g.getAttribute("data-asset"); goTo(g.getAttribute("data-goto"), a||undefined); }
   var so=e.target.closest("[data-scan-url]");
-  if(so){ e.preventDefault(); toast("Demo scan URL — example domain, resolves nowhere yet"); }
+  if(so){ /* real route now — let the link open /a/<ID> */ }
 });
 
 /* ================= command ================= */
 function renderFlow(){
-  var pcu=assetById("PCU-DMO-0002"), dp=pcu.dp;
+  var pcu=demoOn?assetById("PCU-DMO-0002"):null;
+  if(!pcu||!pcu.dp){
+    $("#flowPath").innerHTML='<p class="small muted">No real PCU pressure stages on this device yet. Turn on <b>Demo assets</b> (top bar) to see the practice airflow path, or add a real asset in the Registry.</p>';
+    return;
+  }
+  var dp=pcu.dp;
   function pct(v,l){ return Math.round(parseFloat(v)/parseFloat(l)*100); }
   var stages=[
     {n:"HOOD",dp:null,sub:"capture"},
@@ -1285,24 +1346,26 @@ function renderStats(){
 function assetCardHTML(a){
   var chips=a.components.map(function(c){ return '<span class="pill">'+esc(c.name)+'</span>'; }).join("");
   return '<div class="card clickable" tabindex="0" role="button" data-open-asset="'+a.id+'">'+
-    '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><h3 style="margin:0">'+esc(a.name)+'</h3>'+statusPill(a.status)+'</div>'+
+    '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><h3 style="margin:0">'+esc(a.name)+'</h3><span>'+statusPill(a.status)+(a.demo?'<span class="pill demo">Demo</span>':'')+'</span></div>'+
     '<p class="small muted" style="margin-top:4px">'+esc(a.type)+' · '+esc(a.site)+'</p>'+
     '<p class="mono small dim" style="margin-top:4px">'+a.id+' · '+esc(a.model)+' · '+a.issues.length+' open issue'+(a.issues.length===1?"":"s")+'</p>'+
     '<div class="comp-chips">'+chips+'</div>'+
     '<p class="small" style="margin-top:6px"><span style="color:var(--cyan)">Open passport →</span></p></div>';
 }
 function renderCommand(){
+  refreshAssets();
   renderStats();
-  $("#commandAssetList").innerHTML=ASSETS.map(assetCardHTML).join("");
+  $("#commandAssetList").innerHTML=ASSETS.length?ASSETS.map(assetCardHTML).join(""):'<div class="empty"><div class="big">NO REAL ASSETS YET</div><p style="margin-top:6px">This device starts empty — that is the point. Add a real asset in the Registry, scan a label, or flip the Demo assets toggle for the practice set.</p></div>';
   var allIssues=[];
   ASSETS.forEach(function(a){ a.issues.forEach(function(is){ allIssues.push({asset:a,issue:is}); }); });
-  $("#issueBoard").innerHTML=allIssues.map(function(x){
+  var ibc=$("#issueBoardCount"); if(ibc) ibc.textContent=allIssues.length+" Open";
+  $("#issueBoard").innerHTML=allIssues.length?allIssues.map(function(x){
     var sev=x.issue.severity==="HIGH"?'<span class="pill high">High</span>':'<span class="pill med">Med</span>';
     return '<div class="issue '+(x.issue.severity==="HIGH"?"fault":"")+'"><div class="i-title">'+esc(x.issue.title)+'</div><div class="i-meta">'+x.issue.id+' · '+sev.replace(/<[^>]+>/g,"")+' · '+x.asset.id+' · opened '+x.issue.opened+'</div><p class="small muted" style="margin-top:4px">'+esc(x.issue.detail)+'</p><p class="small" style="margin-top:6px"><a href="#" data-goto="passport" data-asset="'+x.asset.id+'">Open passport →</a></p></div>';
-  }).join("");
-  $("#recentActivity").innerHTML=RECENT_ACTIVITY.map(function(r){
-    return '<div class="card" style="margin:8px 0"><span class="mono small" style="color:var(--cyan)">'+r.date+'</span> <span class="pill">'+esc(r.asset)+'</span> <span class="pill">'+esc(r.type)+'</span><p style="margin-top:6px">'+esc(r.text)+'</p></div>';
-  }).join("");
+  }).join(""):'<p class="small muted">No open issues in '+(demoOn?"demo":"real")+' records.</p>';
+  $("#recentActivity").innerHTML=allLogEntries().slice(0,4).map(function(r){
+    return '<div class="card" style="margin:8px 0"><span class="mono small" style="color:var(--cyan)">'+r.date+'</span> <span class="pill">'+esc(r.asset)+'</span> <span class="pill">'+esc(r.type)+'</span>'+(r.demo?'<span class="pill demo">Demo</span>':'')+'<p style="margin-top:6px">'+esc(r.observed||r.text||"")+'</p></div>';
+  }).join("") || '<p class="small muted">No service entries in '+(demoOn?"demo":"real")+' records yet.</p>';
   $("#diagNav").innerHTML=DIAG.map(function(d){
     return '<div class="card clickable" tabindex="0" role="button" data-diag="'+esc(d.title)+'"><span class="pill cat">'+esc(d.cat)+'</span><span class="pill sample">Sample</span><h3 style="margin-top:8px">'+esc(d.title)+'</h3><p class="small muted">'+esc(d.symptom)+'</p><p class="small" style="margin-top:6px"><span style="color:var(--cyan)">Open in Diagnostics →</span></p></div>';
   }).join("");
@@ -1323,6 +1386,14 @@ document.addEventListener("keydown",function(e){
 /* ================= registry ================= */
 var regType="All", regStatus="All";
 function renderRegistry(){
+  refreshAssets();
+  var counts={All:ASSETS.length,"Exhaust Fan":0,PCU:0,ESP:0,"Water-Wash":0,NOMINAL:0,WATCH:0,FAULT:0};
+  ASSETS.forEach(function(a){ if(counts[a.type]!=null)counts[a.type]++; if(counts[a.status]!=null)counts[a.status]++; });
+  $$("#regTypeTabs button").forEach(function(b){ var t=b.getAttribute("data-type"); b.textContent=(t==="Exhaust Fan"?"KEF":t)+" "+counts[t]; });
+  $$("#regStatusTabs button").forEach(function(b){ var t=b.getAttribute("data-status"); b.textContent=(t==="All"?"All":t.charAt(0)+t.slice(1).toLowerCase())+" "+counts[t]; });
+  $("#regSummary").textContent=ASSETS.length+" "+(demoOn?"demo":"real")+" asset"+(ASSETS.length===1?"":"s")+" · "+totalOpenIssues()+" open issues · "+counts.FAULT+" fault · "+counts.WATCH+" watch · "+counts.NOMINAL+" nominal";
+  $("#regSub").textContent=demoOn?"Fictional practice assets — training only. Each QR encodes kef.mynexus.world/a/<ID>.":"Real assets on this device. Each opens a passport; its QR encodes kef.mynexus.world/a/<ID>.";
+  var form=$("#addAssetForm"); if(form) form.style.display=demoOn?"none":"block";
   var q=($("#regSearch").value||"").toLowerCase();
   var list=ASSETS.filter(function(a){
     if(regType!=="All"&&a.type!==regType) return false;
@@ -1332,10 +1403,11 @@ function renderRegistry(){
     return hay.indexOf(q)>=0;
   });
   $("#registryEmpty").style.display=list.length?"none":"block";
+  if(!list.length) $("#registryEmpty").innerHTML=ASSETS.length?'<div class="big">NO ASSETS MATCH</div><p style="margin-top:6px">Try a different name, ID, location, or type filter.</p>':'<div class="big">NO REAL ASSETS YET</div><p style="margin-top:6px">Add the first real asset above — its QR route is kef.mynexus.world/a/&lt;ID&gt;.</p>';
   $("#registryList").innerHTML=list.map(function(a){
     return '<div class="card clickable" tabindex="0" role="button" data-open-asset="'+a.id+'">'+
-      '<div style="display:flex;gap:14px"><canvas class="qr-mini" data-qr="'+a.scanUrl+'" width="120" height="120" style="width:84px;height:84px;flex:0 0 auto;background:#fff;border-radius:8px"></canvas>'+
-      '<div style="min-width:0"><div style="display:flex;gap:8px;align-items:flex-start;justify-content:space-between"><h3 style="margin:0">'+esc(a.name)+'</h3>'+statusPill(a.status)+'</div>'+
+      '<div style="display:flex;gap:14px"><canvas class="qr-mini" data-qr="'+scanUrlFor(a.id)+'" width="120" height="120" style="width:84px;height:84px;flex:0 0 auto;background:#fff;border-radius:8px"></canvas>'+
+      '<div style="min-width:0"><div style="display:flex;gap:8px;align-items:flex-start;justify-content:space-between"><h3 style="margin:0">'+esc(a.name)+'</h3><span>'+statusPill(a.status)+(a.demo?'<span class="pill demo">Demo</span>':'')+'</span></div>'+
       '<p class="mono small" style="margin-top:4px;color:var(--cyan)">'+a.id+'</p>'+
       '<p class="small muted">'+esc(a.type)+' · '+esc(a.model)+'</p>'+
       '<p class="small muted">'+esc(a.site)+'</p>'+
@@ -1358,7 +1430,7 @@ $$("#regStatusTabs button").forEach(function(b){
 });
 
 /* ================= passport ================= */
-var currentAsset="KEF-DMO-0001";
+var currentAsset=null;
 function selectAsset(id){ currentAsset=id; renderPassport(); }
 function diagCardMini(title){
   var d=null; DIAG.forEach(function(x){ if(x.title===title) d=x; });
@@ -1366,13 +1438,19 @@ function diagCardMini(title){
   return '<div class="card" style="margin:8px 0"><span class="pill cat">'+esc(d.cat)+'</span><span class="pill sample">Sample</span><h3 style="margin-top:8px">'+esc(d.title)+'</h3><p class="small muted">'+esc(d.symptom)+'</p></div>';
 }
 function renderPassport(){
-  var a=assetById(currentAsset);
+  var a=currentAsset?findAssetAny(currentAsset):null;
+  if(!a){
+    $("#passportBody").innerHTML='<h2 style="margin-top:10px">Asset Passport</h2><p class="sub">Pick an asset in the Registry, or scan its QR label (kef.mynexus.world/a/&lt;ID&gt;).</p><div class="btnrow"><button class="btn" type="button" data-goto="registry">Open registry</button></div>';
+    return;
+  }
   var isPublic=currentRole==="public";
   var head='<p><a href="#" data-goto="registry">← Back to registry</a></p>'+
     '<h2 style="margin-top:10px">Asset Passport · '+a.id+'</h2>'+
-    '<p class="sub">'+(isPublic?"Asset identity for this unit — demo data only.":"Official manuals, diagnostics, evidence and history for this asset — demo data only.")+'</p>'+
-    '<div class="badge-row">'+statusPill(a.status)+'<span class="pill demo">Demo</span><span class="pill proto">Prototype</span></div>'+
-    '<div class="btnrow"><button class="btn ghost" id="btnOpenLog">Open service log →</button></div>';
+    '<p class="sub">'+(a.demo?"Practice asset — training only, never mixed with real records.":(isPublic?"Asset identity for this unit.":"Official manuals, diagnostics, Duct service evidence and history for this asset."))+'</p>'+
+    '<div class="badge-row">'+statusPill(a.status)+(a.demo?'<span class="pill demo">DEMO — training only</span>':'<span class="pill local">Real record</span>')+'<span class="pill proto">Phase 5 Staged</span></div>'+
+    '<div class="btnrow"><button class="btn ghost" id="btnOpenLog">Open service log →</button>'+
+    (isPublic?'':'<a class="btn cyan" id="btnDocument" href="'+ductUrlFor(a)+'" target="_blank" rel="noopener">Document this system in Duct →</a>')+'</div>'+
+    (isPublic?'':'<p class="small muted">Duct opens prefilled — Site ID <b class="mono">'+esc(a.siteCode||"(blank)")+'</b> · Asset ID <b class="mono">'+a.id+'</b> · Fan ID <b class="mono">'+esc(a.fanId||a.id)+'</b>. Export duct.evidence/1 there, then import it below (03.8).</p>');
   if(isPublic){
     $("#passportBody").innerHTML=head+
       '<div class="card"><dl class="dl">'+
@@ -1416,12 +1494,12 @@ function renderPassport(){
     '<div class="qr-card"><canvas id="passportQR" width="220" height="220" style="width:200px;height:200px"></canvas>'+
     '<div class="qr-title">MY KEF</div><div class="qr-id">'+a.id+'</div>'+
     '<div class="qr-meta">'+esc(a.type)+' · '+esc(a.site)+'</div>'+
-    '<div class="qr-url"><a href="'+a.scanUrl+'" data-scan-url>'+a.scanUrl+'</a></div>'+
-    '<div class="qr-demo">DEMO LABEL — EXAMPLE DOMAIN</div></div>'+
+    '<div class="qr-url"><a href="'+scanUrlFor(a.id)+'" data-scan-url>'+scanUrlFor(a.id)+'</a></div>'+
+    '<div class="qr-demo">'+(a.demo?"DEMO ASSET — TRAINING ONLY":"STAGED — DO NOT PRINT UNTIL PHONE-VERIFIED")+'</div></div>'+
     '<p class="small muted" style="text-align:center">QR code linking to this passport</p>'+
-    '<p class="small muted" style="text-align:center">Real, scannable QR encoding the demo scan URL (example domain — resolves nowhere yet).</p>'+
+    '<p class="small muted" style="text-align:center">Real, scannable QR encoding '+scanUrlFor(a.id)+' — never an example domain.</p>'+
     '<div style="text-align:center"><button class="btn" id="btnPrintQR">Print label</button></div>'+
-    '<p class="small muted" style="text-align:center">Print the label for this asset. Demo QR only — do not use as a real equipment label.</p>'+
+    '<p class="small muted" style="text-align:center">Staged for phone verification — do not print or stick labels until Anthony phone-verifies this route.</p>'+
     '<div class="sec-label"><span class="n">03.2</span> Dossier // Identity</div>'+
     '<div class="card"><dl class="dl">'+
     '<dt>Type</dt><dd>'+esc(a.type)+'</dd>'+
@@ -1429,10 +1507,11 @@ function renderPassport(){
     '<dt>Model</dt><dd>'+esc(a.model)+'</dd>'+
     '<dt>Serial</dt><dd class="mono">'+esc(a.serial)+'</dd>'+
     '<dt>Status</dt><dd>'+statusPill(a.status)+'</dd>'+
-    '<dt>Site code</dt><dd class="mono">'+esc(a.siteCode)+'</dd>'+
+    '<dt>Site ID</dt><dd class="mono">'+esc(a.siteCode||"—")+'</dd>'+
+    '<dt>Fan ID</dt><dd class="mono">'+esc(a.fanId||a.id)+'</dd>'+
     '<dt>QR</dt><dd class="mono">'+a.id+'</dd>'+
-    '<dt>Install</dt><dd class="mono">'+a.installed+'</dd>'+
-    '<dt>Last service</dt><dd class="mono">'+a.lastService+'</dd>'+
+    '<dt>Install</dt><dd class="mono">'+esc(a.installed||"—")+'</dd>'+
+    '<dt>Last service</dt><dd class="mono">'+esc(a.lastService||"—")+'</dd>'+
     '</dl>'+
     '<div class="btnrow">'+
     '<button class="btn" id="btnPrintQR2">Generate / Print QR label</button>'+
@@ -1444,16 +1523,18 @@ function renderPassport(){
     '<div class="sec-label"><span class="n">03.3</span> Component Stages // '+a.components.length+' Stages</div>'+
     '<p class="small muted">Components in airflow / service order</p>'+
     '<p class="small dim">Demo composition — confirm against installed unit.</p>'+stagesHtml+
-    '<div class="sec-label"><span class="n">03.4</span> Open Issues // '+a.issues.length+' on this asset <span class="dim">· '+totalOpenIssues()+' open across all assets</span></div>'+issuesHtml+
+    '<div class="sec-label"><span class="n">03.4</span> Open Issues // '+a.issues.length+' on this asset <span class="dim">· '+totalOpenIssues()+' open across '+(demoOn?"demo":"real")+' assets</span></div>'+issuesHtml+
     '<div class="sec-label"><span class="n">03.5</span> Linked Manuals &amp; Guides // '+a.manuals.length+'</div>'+
     '<p class="small muted">Official-source references for this asset. Full text requires the publisher\'s access.</p>'+manualsHtml+
     '<div class="sec-label"><span class="n">03.6</span> Related Diagnostics</div>'+
     '<p class="small muted">Curated sample knowledge · not confirmed diagnoses</p>'+a.relatedDiag.map(diagCardMini).join("")+
     '<p><a href="#" data-goto="diagnostics">Open diagnostics →</a></p>'+
     '<div class="sec-label"><span class="n">03.7</span> Timeline // History</div><div class="card">'+timelineHtml+'</div>'+
+    evidenceSectionHTML(a)+
     safetyBlock();
-  var qc=$("#passportQR"); if(qc) QR.drawToCanvas(qc, a.scanUrl, 6);
+  var qc=$("#passportQR"); if(qc) QR.drawToCanvas(qc, scanUrlFor(a.id), 6);
   wirePassportButtons(a, qc);
+  wireEvidenceImport(a);
   initCollapsibles($("#passportBody"));
 }
 function wirePublicPassport(a){
@@ -1474,7 +1555,7 @@ function wirePublicPassport(a){
 function openPrintLabel(a, qc){
   var img=$("#printQRImg");
   if(qc){ try{ img.src=qc.toDataURL("image/png"); }catch(e){ img.src=""; } }
-  $("#printLabelMeta").innerHTML="<b>"+a.id+"</b><br>"+esc(a.type)+" · "+esc(a.site)+"<br>"+a.scanUrl;
+  $("#printLabelMeta").innerHTML="<b>"+a.id+"</b><br>"+esc(a.type)+" · "+esc(a.site)+"<br>"+scanUrlFor(a.id);
   $("#printOverlay").classList.add("open");
 }
 function wirePassportButtons(a, qc){
@@ -1502,6 +1583,175 @@ function wirePassportButtons(a, qc){
 $("#printCloseBtn").addEventListener("click",function(){ $("#printOverlay").classList.remove("open"); });
 $("#printNowBtn").addEventListener("click",function(){ window.print(); });
 $("#printOverlay").addEventListener("click",function(e){ if(e.target===$("#printOverlay")) $("#printOverlay").classList.remove("open"); });
+
+/* ================= Phase 5: Duct service evidence =================
+   duct.evidence/1 (from Duct) -> append-only kef.serviceEvidence/1 here.
+   Validated on import: schema, exactly this asset, content hash when
+   present. Idempotent: the same packet never lands twice. Demo and real
+   evidence never cross (toggle state must match the asset). */
+function loadEvidence(){ try{ var raw=localStorage.getItem(EVIDENCE_KEY); var arr=raw?JSON.parse(raw):[]; return Array.isArray(arr)?arr:[]; }catch(e){ return []; } }
+function saveEvidence(arr){ try{ localStorage.setItem(EVIDENCE_KEY, JSON.stringify(arr)); return true; }catch(e){ return false; } }
+function evidenceFor(a){ return loadEvidence().filter(function(e){ return e.assetId===a.id && !!e.demo===!!a.demo; }).slice().reverse(); }
+function canonicalJSON(v){
+  if(Array.isArray(v)) return "["+v.map(canonicalJSON).join(",")+"]";
+  if(v&&typeof v==="object") return "{"+Object.keys(v).filter(function(k){return v[k]!==undefined;}).sort().map(function(k){return JSON.stringify(k)+":"+canonicalJSON(v[k]);}).join(",")+"}";
+  return JSON.stringify(v===undefined?null:v);
+}
+function sha256Hex(text){
+  if(!(window.crypto&&crypto.subtle)) return Promise.resolve(null);
+  return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function(buf){
+    return Array.prototype.map.call(new Uint8Array(buf),function(b){return b.toString(16).padStart(2,"0");}).join("");
+  }).catch(function(){ return null; });
+}
+function validateDuctEvidence(o, a){
+  var err=[];
+  if(!o||typeof o!=="object"||Array.isArray(o)) return ["packet is not a JSON object"];
+  if(o.schema!=="duct.evidence/1") err.push("schema must be duct.evidence/1 (got "+(o.schema||"none")+")");
+  if(o.schemaVersion!==1) err.push("schemaVersion must be 1");
+  if(!o.exportedAt||isNaN(Date.parse(o.exportedAt))) err.push("exportedAt must be an ISO time");
+  if(!o.asset||typeof o.asset!=="object") err.push("asset block missing");
+  else{
+    if(!o.asset.id) err.push("asset.id is blank — prefill Duct from this passport so the IDs travel");
+    else if(o.asset.id!==a.id) err.push("packet is for asset "+o.asset.id+", this passport is "+a.id+" — rejected, nothing changed");
+    if(o.asset.fanId&&a.fanId&&o.asset.fanId!==a.fanId) err.push("fanId "+o.asset.fanId+" does not match this passport's Fan ID "+a.fanId);
+  }
+  if(!o.site||typeof o.site!=="object"||!("id" in o.site)) err.push("site.id missing");
+  if(!o.system||!Array.isArray(o.system.nodes)||!Array.isArray(o.system.edges)) err.push("system.nodes / system.edges missing");
+  if(o.photos!=null&&!Array.isArray(o.photos)) err.push("photos must be a list");
+  return err;
+}
+function importDuctEvidence(packet, a){
+  if(!!a.demo!==demoOn){
+    toast(a.demo?"Demo passport: turn Demo assets ON to import training evidence. Nothing changed.":"Real passport: turn Demo assets OFF to import real evidence. Nothing changed.",5200);
+    return Promise.resolve(false);
+  }
+  var errs=validateDuctEvidence(packet,a);
+  if(errs.length){ toast("Evidence rejected: "+errs[0],6000); return Promise.resolve(false); }
+  var body={}; Object.keys(packet).forEach(function(k){ if(k!=="contentHash") body[k]=packet[k]; });
+  return sha256Hex(canonicalJSON(body)).then(function(hex){
+    var claimed=packet.contentHash&&packet.contentHash.value?String(packet.contentHash.value).toLowerCase():null;
+    if(claimed&&hex&&claimed!==hex){ toast("Evidence rejected: content hash mismatch — packet was edited after export. Nothing changed.",6000); return false; }
+    var dedupKey=claimed||hex||canonicalJSON(body);
+    var store=loadEvidence();
+    if(store.some(function(e){ return e.dedupKey===dedupKey; })){
+      toast("Already imported — same evidence packet, no duplicate added."); return false;
+    }
+    var entry={
+      schemaVersion:"kef.serviceEvidence/1",
+      asBuiltId:"AB-"+String(packet.exportedAt).slice(0,10)+"-"+String(dedupKey).slice(0,6),
+      assetId:a.id,
+      siteId:packet.site?packet.site.id:null,
+      fanId:packet.asset?packet.asset.fanId:null,
+      site:packet.site?(packet.site.name||packet.site.id):null,
+      date:String(packet.exportedAt).slice(0,10),
+      tech:packet.site?packet.site.tech:null,
+      ductSystem:{fanType:packet.asset?packet.asset.fanType:null,hoodCount:packet.asset?packet.asset.hoodCount:null,
+        nodes:packet.system.nodes.length,edges:packet.system.edges.length,
+        totalsFt:packet.system.totalsFt||null,unmeasuredSegments:packet.system.unmeasuredSegments},
+      measuredPieces:packet.measuredPieces||[],
+      nfpa96:null,
+      evidencePacket:packet,
+      source:"duct", demo:!!a.demo, dedupKey:dedupKey,
+      createdAt:new Date().toISOString()
+    };
+    store.push(entry);
+    if(!saveEvidence(store)){ toast("Import failed: browser storage full or blocked. Nothing changed.",5200); return false; }
+    if(!a.demo){
+      var real=loadRealAssets(), changed=false;
+      real.forEach(function(r){ if(r.id===a.id){ if(!r.siteCode&&entry.siteId){r.siteCode=entry.siteId;changed=true;} if(!r.fanId&&entry.fanId){r.fanId=entry.fanId;changed=true;} } });
+      if(changed) saveRealAssets(real);
+    }
+    toast("Service evidence saved on "+a.id+" ("+entry.asBuiltId+").");
+    renderPassport();
+    return true;
+  });
+}
+function evidenceSectionHTML(a){
+  var list=evidenceFor(a);
+  var rows=list.length?list.map(function(e){
+    var t=e.ductSystem&&e.ductSystem.totalsFt?(" · run H "+e.ductSystem.totalsFt.horizontal+" ft / V "+e.ductSystem.totalsFt.vertical+" ft"):"";
+    return '<div class="card" style="margin:8px 0"><span class="pill local">kef.serviceEvidence/1</span>'+(e.demo?'<span class="pill demo">Demo</span>':'')+
+      '<h3 style="margin-top:8px">'+esc(e.asBuiltId)+' · '+esc(e.date)+'</h3>'+
+      '<p class="small muted">Site ID <b class="mono">'+esc(e.siteId||"—")+'</b> · Asset ID <b class="mono">'+esc(e.assetId)+'</b> · Fan ID <b class="mono">'+esc(e.fanId||"—")+'</b>'+
+      (e.tech?' · Tech '+esc(e.tech):'')+(e.ductSystem&&e.ductSystem.fanType?' · Fan '+esc(e.ductSystem.fanType):'')+t+
+      ' · '+(e.ductSystem?e.ductSystem.nodes:0)+' nodes / '+(e.ductSystem?e.ductSystem.edges:0)+' segments · '+(e.measuredPieces?e.measuredPieces.length:0)+' measured pieces</p>'+
+      '<p class="small dim">Append-only. Imported '+esc(String(e.createdAt).slice(0,10))+' from Duct (duct.evidence/1, hash-checked, deduped).</p></div>';
+  }).join(""):'<p class="small muted">No Duct service evidence on this passport yet. Tap <b>Document this system in Duct</b>, export duct.evidence/1 there, then import it here.</p>';
+  return '<div class="sec-label"><span class="n">03.8</span> Service Evidence // Duct As-Built ('+list.length+')</div>'+rows+
+    '<div class="card"><h3>Import Duct evidence</h3>'+
+    '<p class="small muted">Pick the duct-evidence JSON Duct exported. It must name Asset ID <b class="mono">'+a.id+'</b>; wrong-asset, wrong-schema, edited-hash, duplicate, or demo/real-crossed packets are rejected and change nothing.</p>'+
+    '<label for="evidenceFile">duct.evidence/1 JSON file</label><input id="evidenceFile" type="file" accept="application/json,.json">'+
+    '</div>';
+}
+function wireEvidenceImport(a){
+  var f=$("#evidenceFile"); if(!f) return;
+  f.addEventListener("change",function(){
+    var file=f.files&&f.files[0]; if(!file) return;
+    var reader=new FileReader();
+    reader.onload=function(){
+      var packet=null;
+      try{ packet=JSON.parse(String(reader.result)); }catch(e){ toast("Evidence rejected: not valid JSON. Nothing changed.",5200); return; }
+      importDuctEvidence(packet,a);
+    };
+    reader.onerror=function(){ toast("Could not read that file. Nothing changed."); };
+    reader.readAsText(file);
+  });
+}
+/* postMessage return path — origin pinned to Duct's GitHub Pages origin.
+   Duct's live build exports a file today; this accepts the same packet
+   if/when Duct posts it back to an opener passport. */
+window.addEventListener("message",function(e){
+  if(e.origin!=="https://antmanthepro.github.io") return;
+  var d=e.data;
+  if(!d||d.type!=="duct.evidence/1"||!d.packet) return;
+  var a=currentAsset?findAssetAny(currentAsset):null;
+  if(!a){ toast("Duct evidence received but no passport is open — nothing saved.",5200); return; }
+  importDuctEvidence(d.packet,a);
+});
+
+/* ================= demo toggle / selects / add asset ================= */
+function populateAssetSelects(){
+  refreshAssets();
+  var opts=ASSETS.map(function(a){ return '<option value="'+esc(a.id)+'">'+esc(a.id)+(a.demo?" (demo)":"")+'</option>'; }).join("");
+  $("#fAsset").innerHTML=opts||'<option value="">No '+(demoOn?"demo":"real")+' assets</option>';
+  var cur=$("#logAssetFilter").value;
+  $("#logAssetFilter").innerHTML='<option value="All">All assets</option>'+opts;
+  $("#logAssetFilter").value=ASSETS.some(function(a){return a.id===cur;})?cur:"All";
+}
+function applyDemoUI(){
+  var t=$("#demoToggle");
+  t.textContent="Demo assets: "+(demoOn?"ON — training only":"OFF");
+  t.setAttribute("aria-pressed",demoOn?"true":"false");
+  t.style.borderColor=demoOn?"var(--signal)":""; t.style.color=demoOn?"var(--signal)":"";
+  var mb=$("#modeBadge"); if(mb){ mb.textContent=demoOn?"DEMO — fictional practice assets":"Real records · starts empty"; mb.className="pill "+(demoOn?"demo":"local"); }
+  $$("[data-mode-pill]").forEach(function(el){ el.textContent=demoOn?"Demo":"Real"; el.className="pill "+(demoOn?"demo":"local"); });
+}
+function setDemo(on, silent){
+  demoOn=!!on;
+  try{ localStorage.setItem(DEMO_KEY, demoOn?"1":"0"); }catch(e){}
+  refreshAssets(); applyDemoUI(); populateAssetSelects();
+  renderFlow(); renderCommand(); renderRegistry(); renderLog();
+  if(currentAsset) renderPassport();
+  if(!silent) toast(demoOn?"Demo assets ON — fictional practice set, training only. Real records untouched.":"Demo assets OFF — real records. Demo data hidden, not deleted.",4200);
+}
+$("#demoToggle").addEventListener("click",function(){ setDemo(!demoOn); });
+$("#addAssetForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  if(demoOn){ toast("Demo is on — turn it off to add a real asset."); return; }
+  var id=$("#aaId").value.trim(), name=$("#aaName").value.trim();
+  if(!/^[A-Za-z0-9][A-Za-z0-9_-]{1,63}$/.test(id)){ toast("Asset ID: letters, numbers, - or _ (2-64 chars).",5200); return; }
+  if(findAssetAny(id)){ toast("Asset ID "+id+" already exists — IDs are unique.",5200); return; }
+  if(!name){ toast("Name is required."); return; }
+  var real=loadRealAssets();
+  real.push({id:id,name:name,type:$("#aaType").value,model:$("#aaModel").value.trim(),serial:$("#aaSerial").value.trim(),
+    site:$("#aaSite").value.trim(),siteCode:$("#aaSiteCode").value.trim(),fanId:$("#aaFanId").value.trim()||id,
+    installed:"",lastService:"",status:"NOMINAL",demo:false,components:[],issues:[],manuals:[],relatedDiag:[],timeline:[]});
+  if(!saveRealAssets(real)){ toast("Save failed: browser storage full or blocked.",5200); return; }
+  e.target.reset();
+  refreshAssets(); populateAssetSelects(); renderCommand(); renderRegistry();
+  toast("Real asset "+id+" added. Its QR route: "+scanUrlFor(id),5200);
+  goTo("passport",id);
+});
 
 /* ================= diagnostics ================= */
 var diagCat="All";
@@ -1625,7 +1875,8 @@ function loadUserLog(){
 function saveUserLog(arr){
   try{ localStorage.setItem(LOG_KEY, JSON.stringify(arr)); return true; }catch(e){ return false; }
 }
-function allLogEntries(){ return SEED_LOG.concat(loadUserLog()).slice().sort(function(a,b){
+function entryIsDemo(e){ return e.demo===true||isDemoAssetId(e.asset); }
+function allLogEntries(){ return SEED_LOG.concat(loadUserLog()).filter(function(e){ return entryIsDemo(e)===demoOn; }).slice().sort(function(a,b){
   if(a.date!==b.date) return a.date<b.date?1:-1;
   return a.id<b.id?1:-1;
 });}
@@ -1658,7 +1909,7 @@ $("#exportLogBtn").addEventListener("click",function(){
     a.href=url; a.download="mykef_log_v1.json";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} }, 1000);
-    toast("Log exported — mykef_log_v1.json ("+allLogEntries().length+" entries).");
+    toast("Log exported — mykef_log_v1.json ("+allLogEntries().length+" "+(demoOn?"demo":"real")+" entries, never mixed).");
   }catch(e){ toast("Export failed in this browser."); }
 });
 var photoData=[];
@@ -1704,6 +1955,7 @@ $("#formClear").addEventListener("click",function(){
 });
 $("#visitForm").addEventListener("submit",function(e){
   e.preventDefault();
+  if(!$("#fAsset").value){ toast("No "+(demoOn?"demo":"real")+" asset to log against — add one in the Registry first.",5200); return; }
   var observed=$("#fObserved").value.trim();
   if(!observed){ toast("Observed is required — record what you saw / heard / measured."); $("#fObserved").focus(); return; }
   var diagnosed=$("#fDiagnosed").value.trim();
@@ -1719,7 +1971,7 @@ $("#visitForm").addEventListener("submit",function(e){
   var entry={
     id:"LOG-"+pad2(maxNum+1).padStart(4,"0"),
     date:$("#fDate").value||localToday(),
-    asset:$("#fAsset").value, type:$("#fType").value.toUpperCase(), role:$("#fRole").value.toUpperCase(), demo:false,
+    asset:$("#fAsset").value, type:$("#fType").value.toUpperCase(), role:$("#fRole").value.toUpperCase(), demo:demoOn,
     by:$("#fRole").value,
     observed:observed, diagnosed:diagnosed, action:$("#fAction").value.trim(),
     verification:$("#fVerification").value.trim(), unresolved:$("#fUnresolved").value.trim(),
@@ -1923,6 +2175,7 @@ function fireGrease(){
 
 /* ================= init ================= */
 $("#fDate").value=localToday();
+refreshAssets(); applyDemoUI(); populateAssetSelects();
 renderFlow(); renderCommand(); renderRegistry(); renderPassport();
 renderDiagnostics(); renderArchTags(); renderArchive(); renderLog(); simInit(); applyRole("technician", true);
 route();
