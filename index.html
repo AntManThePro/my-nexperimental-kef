@@ -25,7 +25,7 @@ body{background:var(--void);color:var(--text);font-family:var(--sans);font-size:
 a{color:var(--cyan);text-decoration:none}
 a:hover{text-decoration:underline}
 button{font-family:inherit;cursor:pointer}
-input,select,textarea{font-family:inherit;font-size:15px;color:var(--text);background:#0a0a10;border:1px solid var(--line2);border-radius:8px;padding:10px 12px;width:100%}
+input,select,textarea{font-family:inherit;font-size:16px;max-width:100%;min-width:0;color:var(--text);background:#0a0a10;border:1px solid var(--line2);border-radius:8px;padding:10px 12px;width:100%}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--neon);outline-offset:1px;border-color:var(--neon)}
 label{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
 .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--neon)}
@@ -97,7 +97,7 @@ section.page.active{display:block;animation:fade .18s ease}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
 .card.clickable{cursor:pointer}
 .card.clickable:hover,.card.clickable:focus-visible{border-color:var(--neon);outline:none}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .grid2>*{min-width:0}
 #addAssetForm label,#visitForm label{overflow-wrap:break-word}
 .grid4{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -223,9 +223,13 @@ footer{max-width:720px;margin:0 auto;padding:0 14px 40px;color:var(--dim);font-f
   .grid4{grid-template-columns:repeat(4,1fr)}
   h1{font-size:36px}
 }
+@media (max-width:700px){
+  #addAssetForm .grid2,#visitForm .grid2{grid-template-columns:minmax(0,1fr)}
+  #addAssetForm,#visitForm{max-width:100%;min-width:0}
+  #addAssetForm input,#addAssetForm select,#visitForm input,#visitForm select{width:100%;max-width:100%}
+}
 @media (max-width:480px){
-  .grid2{grid-template-columns:1fr}
-  #addAssetForm .grid2,#visitForm .grid2{grid-template-columns:1fr}
+  .grid2{grid-template-columns:minmax(0,1fr)}
   #addAssetForm input,#addAssetForm select,#visitForm input,#visitForm select{box-sizing:border-box;min-width:0}
   .grid4{grid-template-columns:1fr 1fr}
   .swatches{grid-template-columns:repeat(3,1fr)}
@@ -380,7 +384,7 @@ footer{max-width:720px;margin:0 auto;padding:0 14px 40px;color:var(--dim);font-f
     <h3>Add a real asset</h3>
     <p class="small muted">Creates the passport record on this device so its QR route and Duct handoff have a home. Site / Asset / Fan IDs prefill Duct exactly as typed here.</p>
     <div class="grid2">
-      <div><label for="aaId">Asset ID *</label><input id="aaId" type="text" placeholder="e.g. KEF-0001" autocomplete="off" required></div>
+      <div><label for="aaId">Asset ID *</label><input id="aaId" type="text" placeholder="e.g. KEF-0001" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="aaIdHint" required><p class="field-note" id="aaIdHint">Letters, numbers, - or _ only, 2–64 characters. No spaces — use Test-1, not Test 1.</p></div>
       <div><label for="aaName">Name *</label><input id="aaName" type="text" placeholder="e.g. Roof Upblast Exhaust Fan" autocomplete="off" required></div>
       <div><label for="aaType">Type</label><select id="aaType"><option>Exhaust Fan</option><option>PCU</option><option>ESP</option><option>Water-Wash</option></select></div>
       <div><label for="aaSite">Site</label><input id="aaSite" type="text" placeholder="e.g. Roof, grid C4" autocomplete="off"></div>
@@ -1752,7 +1756,12 @@ $("#addAssetForm").addEventListener("submit",function(e){
   e.preventDefault();
   if(demoOn){ toast("Demo is on — turn it off to add a real asset."); return; }
   var id=$("#aaId").value.trim(), name=$("#aaName").value.trim();
-  if(!/^[A-Za-z0-9][A-Za-z0-9_-]{1,63}$/.test(id)){ toast("Asset ID: letters, numbers, - or _ (2-64 chars).",5200); return; }
+  if(!/^[A-Za-z0-9][A-Za-z0-9_-]{1,63}$/.test(id)){
+    var suggestion=id.replace(/\s+/g,"-").replace(/[^A-Za-z0-9_-]/g,"").replace(/^[^A-Za-z0-9]+/,"").slice(0,64);
+    if(/^[A-Za-z0-9][A-Za-z0-9_-]{1,63}$/.test(suggestion)){ $("#aaId").value=suggestion; toast("Asset ID can't have spaces or symbols — try "+suggestion+" (filled in for you). Tap Add again.",6500); }
+    else toast("Asset ID: letters, numbers, - or _ only, 2-64 chars, no spaces — e.g. Test-1.",6500);
+    $("#aaId").focus(); return;
+  }
   if(findAssetAny(id)){ toast("Asset ID "+id+" already exists — IDs are unique.",5200); return; }
   if(!name){ toast("Name is required."); return; }
   var real=loadRealAssets();
