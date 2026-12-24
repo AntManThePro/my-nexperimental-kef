@@ -387,6 +387,7 @@ footer{max-width:720px;margin:0 auto;padding:0 14px 40px;color:var(--dim);font-f
       <div><label for="aaId">Asset ID *</label><input id="aaId" type="text" placeholder="e.g. KEF-0001" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="aaIdHint" required><p class="field-note" id="aaIdHint">Letters, numbers, - or _ only, 2–64 characters. No spaces — use Test-1, not Test 1.</p></div>
       <div><label for="aaName">Name *</label><input id="aaName" type="text" placeholder="e.g. Roof Upblast Exhaust Fan" autocomplete="off" required></div>
       <div><label for="aaType">Type</label><select id="aaType"><option>Exhaust Fan</option><option>PCU</option><option>ESP</option><option>Water-Wash</option></select></div>
+      <div><label for="aaJurisdiction">Jurisdiction (fire authority)</label><select id="aaJurisdiction"><option value="">Unknown — flag for Anthony's call</option><option value="austin">Austin, TX</option><option value="texas-other">Other Texas</option></select><p class="field-note">Sets the edition stamp. Unknown is flagged, never guessed.</p></div>
       <div><label for="aaSite">Site</label><input id="aaSite" type="text" placeholder="e.g. Roof, grid C4" autocomplete="off"></div>
       <div><label for="aaSiteCode">Site ID (Duct prefill)</label><input id="aaSiteCode" type="text" placeholder="e.g. KEC-0412" autocomplete="off"></div>
       <div><label for="aaFanId">Fan ID (Duct prefill)</label><input id="aaFanId" type="text" placeholder="e.g. F1" autocomplete="off"></div>
@@ -1016,7 +1017,7 @@ var SAFETY_TEXT="Cleaners record observations and cleaning evidence only. Energi
 
 var DEMO_ASSETS=[
  {id:"KEF-DMO-0001",name:"Roof Upblast Exhaust Fan",type:"Exhaust Fan",model:"CaptiveAire / Greenheck-style",serial:"DMO-0001",
-  site:"Roof, grid C4",installed:"2021-06-15",lastService:"2026-10-12",status:"WATCH",siteCode:"DMO",
+  site:"Roof, grid C4",jurisdiction:"austin",installed:"2021-06-15",lastService:"2026-10-12",status:"WATCH",siteCode:"DMO",
   demo:true,fanId:"FAN-DMO-0001",
   components:[{name:"Grease cup",note:"Collects grease from the hood drain. Inspect and empty regularly."},{name:"Fan wheel",note:"Upblast wheel. Inspect for grease build-up and balance."},{name:"Hinge kit",note:"Allows the fan to tilt back for duct and roof curb access."}],
   issues:[{id:"ISS-031",severity:"MED",title:"Intermittent vibration at start-up — unverified",opened:"2026-09-18",detail:"Vibration noted at start-up on two mornings; not measured."}],
@@ -1024,7 +1025,7 @@ var DEMO_ASSETS=[
   relatedDiag:["Fan vibration / noise"],
   timeline:[{date:"2026-10-12",role:"CLEANER",text:"Grease cup ~80% full"},{date:"2026-09-18",role:"TECHNICIAN",text:"Vibration at start-up noted"},{date:"2026-05-06",role:"TECHNICIAN",text:"Wheel and housing cleaned"},{date:"2026-04-02",role:"TECHNICIAN",text:"Hinge kit inspected"}]},
  {id:"PCU-DMO-0002",name:"Pollution Control Unit (CaptiveAire-style)",type:"PCU",model:"CaptiveAire-style PCU",serial:"DMO-0002",
-  site:"Mechanical yard, pad 2",installed:"2019-03-02",lastService:"2026-10-18",status:"FAULT",siteCode:"DMO",
+  site:"Mechanical yard, pad 2",jurisdiction:"texas-other",installed:"2019-03-02",lastService:"2026-10-18",status:"FAULT",siteCode:"DMO",
   demo:true,fanId:"FAN-DMO-0002",
   dp:{pre:"0.42",preLimit:"0.50",bag:"0.81",bagLimit:"1.00",carbon:"0.38",carbonLimit:"0.60"},
   components:[{name:"Pre-filter",note:"First stage. Captures coarse grease and particulate."},{name:"Bag / HEPA stage",note:"Bag filter stage. Change when Δp reaches the manual limit."},{name:"Carbon / odor stage",note:"Carbon media for odor control. Replace per manual."},{name:"Fan section",note:"PCU fan. Check rotation, belt and motor amps."}],
@@ -1451,6 +1452,21 @@ function diagCardMini(title){
   if(!d) return "";
   return '<div class="card" style="margin:8px 0"><span class="pill cat">'+esc(d.cat)+'</span><span class="pill sample">Sample</span><h3 style="margin-top:8px">'+esc(d.title)+'</h3><p class="small muted">'+esc(d.symptom)+'</p></div>';
 }
+
+/* Edition + local fire authority stamp (staged Dec 24, 2026 — labels locked).
+   Austin: 2024 IFC adopted eff. July 10, 2025 (Austin Fire), cleaning ANSI/IKECA C10 (2024 IFC 606.3.3.2).
+   Other Texas: NFPA 96-2021 adopted 28 TAC 34.507 (TDI/SFMO, eff. Sept 1, 2023). Never a future edition by default.
+   Unknown jurisdiction: flagged for Anthony's call, never guessed. */
+function editionStamp(a){
+  if(a && a.jurisdiction==="austin") return {flag:false,jurisdiction:"Austin, TX",authority:"Austin Fire / Fire Marshal's Office",standard:"2024 International Fire Code (IFC), local amendments",cleaning:"Cleaning per ANSI/IKECA C10",text:"Austin, TX · 2024 International Fire Code · Cleaning per ANSI/IKECA C10"};
+  if(a && a.jurisdiction==="texas-other") return {flag:false,jurisdiction:"Texas (non-Austin)",authority:"Local fire authority / Texas SFMO adopted standards",standard:"NFPA 96 — 2021 edition (adopted, 28 TAC \u00a734.507)",cleaning:"",text:"Texas (non-Austin) · NFPA 96 2021 edition"};
+  return {flag:true,jurisdiction:"Unknown",authority:"",standard:"",cleaning:"",text:"JURISDICTION UNKNOWN — flagged for Anthony's call, no edition stamped"};
+}
+function editionStampHTML(a){
+  var st=editionStamp(a);
+  if(st.flag) return '<div class="card" style="border-color:var(--pink)"><b>\u26a0 Edition stamp withheld</b><p class="small" style="margin-top:4px">'+st.text+'. Set the jurisdiction on this record before any label prints. Labels stay locked.</p></div>';
+  return '<div class="card" style="border-color:var(--neon)"><b>Edition stamp</b><dl class="dl" style="margin-top:6px"><dt>Jurisdiction</dt><dd>'+st.jurisdiction+'</dd><dt>Fire authority</dt><dd>'+st.authority+'</dd><dt>Standard</dt><dd>'+st.standard+'</dd>'+(st.cleaning?'<dt>Cleaning</dt><dd>'+st.cleaning+'</dd>':'')+'</dl><p class="small muted" style="margin-top:6px">Staged preview — labels locked until Anthony phone-checks and gives the go.</p></div>';
+}
 function renderPassport(){
   var a=currentAsset?findAssetAny(currentAsset):null;
   if(!a){
@@ -1507,13 +1523,14 @@ function renderPassport(){
     '<div class="sec-label"><span class="n">03.1</span> QR Label // Scannable</div>'+
     '<div class="qr-card"><canvas id="passportQR" width="220" height="220" style="width:200px;height:200px"></canvas>'+
     '<div class="qr-title">MY KEF</div><div class="qr-id">'+a.id+'</div>'+
-    '<div class="qr-meta">'+esc(a.type)+' · '+esc(a.site)+'</div>'+
+    '<div class="qr-meta">'+esc(a.type)+' · '+esc(a.site)+'</div><div class="qr-meta">'+esc(editionStamp(a).text)+'</div>'+
     '<div class="qr-url"><a href="'+scanUrlFor(a.id)+'" data-scan-url>'+scanUrlFor(a.id)+'</a></div>'+
     '<div class="qr-demo">'+(a.demo?"DEMO ASSET — TRAINING ONLY":"STAGED — DO NOT PRINT UNTIL PHONE-VERIFIED")+'</div></div>'+
     '<p class="small muted" style="text-align:center">QR code linking to this passport</p>'+
     '<p class="small muted" style="text-align:center">Real, scannable QR encoding '+scanUrlFor(a.id)+' — never an example domain.</p>'+
     '<div style="text-align:center"><button class="btn" id="btnPrintQR">Print label</button></div>'+
     '<p class="small muted" style="text-align:center">Staged for phone verification — do not print or stick labels until Anthony phone-verifies this route.</p>'+
+    '<div class="sec-label"><span class="n">03.1B</span> Edition Stamp // Jurisdiction</div>'+editionStampHTML(a)+
     '<div class="sec-label"><span class="n">03.2</span> Dossier // Identity</div>'+
     '<div class="card"><dl class="dl">'+
     '<dt>Type</dt><dd>'+esc(a.type)+'</dd>'+
@@ -1569,7 +1586,7 @@ function wirePublicPassport(a){
 function openPrintLabel(a, qc){
   var img=$("#printQRImg");
   if(qc){ try{ img.src=qc.toDataURL("image/png"); }catch(e){ img.src=""; } }
-  $("#printLabelMeta").innerHTML="<b>"+a.id+"</b><br>"+esc(a.type)+" · "+esc(a.site)+"<br>"+scanUrlFor(a.id);
+  $("#printLabelMeta").innerHTML="<b>"+a.id+"</b><br>"+esc(a.type)+" · "+esc(a.site)+"<br>"+esc(editionStamp(a).text)+"<br>"+scanUrlFor(a.id)+"<br><b>LABELS LOCKED — staged preview, do not print</b>";
   $("#printOverlay").classList.add("open");
 }
 function wirePassportButtons(a, qc){
@@ -1766,7 +1783,7 @@ $("#addAssetForm").addEventListener("submit",function(e){
   if(!name){ toast("Name is required."); return; }
   var real=loadRealAssets();
   real.push({id:id,name:name,type:$("#aaType").value,model:$("#aaModel").value.trim(),serial:$("#aaSerial").value.trim(),
-    site:$("#aaSite").value.trim(),siteCode:$("#aaSiteCode").value.trim(),fanId:$("#aaFanId").value.trim()||id,
+    site:$("#aaSite").value.trim(),jurisdiction:$("#aaJurisdiction").value,siteCode:$("#aaSiteCode").value.trim(),fanId:$("#aaFanId").value.trim()||id,
     installed:"",lastService:"",status:"NOMINAL",demo:false,components:[],issues:[],manuals:[],relatedDiag:[],timeline:[]});
   if(!saveRealAssets(real)){ toast("Save failed: browser storage full or blocked.",5200); return; }
   e.target.reset();
